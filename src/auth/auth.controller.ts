@@ -8,9 +8,9 @@ export class AuthController {
   @Get('me')
   getProfile(@Request() req: any) {
     return {
-      message: 'Authenticated successfully with NestJS via Firebase!',
-      user: req.user,
-      timestamp: new Date().toISOString(),
+      status: 'success',
+      data: req.user,
+      serverTime: new Date().toISOString(),
     };
   }
 }

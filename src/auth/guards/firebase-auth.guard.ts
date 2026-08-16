@@ -7,6 +7,16 @@ import {
 } from '@nestjs/common';
 import { FirebaseAdminService } from '../firebase-admin.service';
 
+export interface AuthenticatedUser {
+  uid: string;
+  email?: string;
+  name: string;
+  picture: string;
+  emailVerified: boolean;
+  signInProvider: string;
+  phoneNumber?: string;
+}
+
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {
   constructor(private readonly firebaseAdmin: FirebaseAdminService) {}
@@ -22,17 +32,25 @@ export class FirebaseAuthGuard implements CanActivate {
     const token = authHeader.split('Bearer ')[1];
 
     try {
-      // Verify token with Google servers
-      const decodedUser = await this.firebaseAdmin.verifyToken(token);
+      const decoded = await this.firebaseAdmin.verifyToken(token);
 
-      // Attach the authenticated user to the request object
-      request.user = {
-        uid: decodedUser.uid,
-        email: decodedUser.email,
-        name: decodedUser.name || decodedUser.email?.split('@')[0],
-        picture: decodedUser.picture,
+      const name = decoded.name || decoded.email?.split('@')[0] || 'User';
+      // Use Firebase photo or generate an avatar fallback
+      const picture =
+        decoded.picture ||
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=6366f1&color=fff`;
+
+      const user: AuthenticatedUser = {
+        uid: decoded.uid,
+        email: decoded.email,
+        name: name,
+        picture: picture,
+        emailVerified: !!decoded.email_verified,
+        signInProvider: decoded.firebase?.sign_in_provider || 'password',
+        phoneNumber: decoded.phone_number,
       };
 
+      request.user = user;
       return true;
     } catch (error) {
       throw new UnauthorizedException('Invalid or expired Firebase token');
