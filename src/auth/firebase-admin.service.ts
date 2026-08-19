@@ -1,4 +1,3 @@
-// src/auth/firebase-admin.service.ts
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { initializeApp, getApps, App } from 'firebase-admin/app';
@@ -16,14 +15,13 @@ export class FirebaseAdminService implements OnModuleInit {
     if (getApps().length === 0) {
       this.app = initializeApp({
         projectId:
-          this.configService.get<string>('nestjs-auth-by-aistudio') ||
-          'nestjs-auth-by-aistudio',
+          this.configService.get<string>('FIREBASE_PROJECT_ID') ||
+          'YOUR_FIREBASE_PROJECT_ID',
       });
       this.logger.log('🔥 Firebase Admin SDK initialized');
     } else {
       this.app = getApps()[0];
     }
-
     this.auth = getAuth(this.app);
   }
 

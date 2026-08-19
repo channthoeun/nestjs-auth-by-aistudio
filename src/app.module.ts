@@ -5,6 +5,8 @@ import { DatabaseModule } from './database/database.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { MembersModule } from './members/members.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -15,6 +17,7 @@ import { MembersModule } from './members/members.module';
     AuthModule,
     MembersModule,
   ],
-  providers: [],
+  controllers: [AppController], // <-- Add here
+  providers: [AppService],
 })
 export class AppModule {}

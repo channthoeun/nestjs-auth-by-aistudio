@@ -1,40 +1,49 @@
 // src/auth/auth.service.ts
-import { Injectable } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
-import { UsersService } from '../users/users.service';
-import { RegisterDto } from './dto/auth.dto';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { FirebaseAdminService } from './firebase-admin.service';
+import { DatabaseService } from '../database/database.service';
+
+export interface AuthenticatedUser {
+  uid: string;
+  email: string;
+  name: string;
+  picture: string;
+  emailVerified: boolean;
+}
 
 @Injectable()
 export class AuthService {
   constructor(
-    private usersService: UsersService,
-    private jwtService: JwtService,
+    private readonly firebaseAdmin: FirebaseAdminService,
+    private readonly db: DatabaseService,
   ) {}
 
-  async validateUser(email: string, passwordPlain: string): Promise<any> {
-    const user = await this.usersService.findByEmail(email);
-    if (user && (await bcrypt.compare(passwordPlain, user.passwordHash))) {
-      const { passwordHash, ...result } = user;
-      return result;
+  /**
+   * Validates the Firebase ID token and auto-syncs the user to PostgreSQL
+   */
+  async validateFirebaseToken(idToken: string): Promise<AuthenticatedUser> {
+    try {
+      const decoded = await this.firebaseAdmin.verifyToken(idToken);
+      const name = decoded.name || decoded.email?.split('@')[0] || 'User';
+      const email = decoded.email || `${decoded.uid}@anonymous.com`;
+
+      // Auto-sync user into PostgreSQL
+      await this.db.users.upsert(decoded.uid, email, name);
+
+      return {
+        uid: decoded.uid,
+        email,
+        name,
+        picture:
+          decoded.picture ||
+          `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=6366f1&color=fff`,
+        emailVerified: !!decoded.email_verified,
+      };
+    } catch (err: any) {
+      console.error('🔥 Firebase Token Verification Failed:', err.message);
+      throw new UnauthorizedException(
+        `Invalid or expired Firebase token: ${err.message}`,
+      );
     }
-    return null;
-  }
-
-  async register(dto: RegisterDto) {
-    const user = await this.usersService.create(dto.email, dto.password, dto.name);
-    return this.login(user);
-  }
-
-  async login(user: any) {
-    const payload = { email: user.email, sub: user.id };
-    return {
-      access_token: this.jwtService.sign(payload),
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-      },
-    };
   }
 }
