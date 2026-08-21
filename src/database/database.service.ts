@@ -60,7 +60,7 @@ export interface MemberEntity {
 // 1. USERS REPOSITORY
 // ==========================================
 export class UsersRepository {
-  constructor(private readonly pool: Pool) { }
+  constructor(private readonly pool: Pool) {}
 
   async findOne(filter: FindOneUserFilter): Promise<UserRecord | null> {
     const { id, email } = filter;
@@ -113,7 +113,7 @@ export class UsersRepository {
 // 2. MEMBERS REPOSITORY
 // ==========================================
 export class MembersRepository {
-  constructor(private readonly pool: Pool) { }
+  constructor(private readonly pool: Pool) {}
 
   async create(userId: string, data: CreateMemberDto): Promise<MemberEntity> {
     const query = `
@@ -133,7 +133,7 @@ export class MembersRepository {
       data.title || 'Software Engineer',
       data.company || 'Independent',
       data.avatarUrl ||
-      `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=6366f1&color=fff`,
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=6366f1&color=fff`,
       data.gender,
       data.dateOfBirth,
       data.skillLevel,
@@ -341,7 +341,7 @@ export class MembersRepository {
 // 3. CONNECTIONS REPOSITORY
 // ==========================================
 export class ConnectionsRepository {
-  constructor(private readonly pool: Pool) { }
+  constructor(private readonly pool: Pool) {}
 
   async send(senderId: string, receiverId: string) {
     const query = `
